@@ -2,119 +2,186 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="我的日历">
+<link rel="apple-touch-icon" href="icon.png">
 <title>我的日历</title>
 <style>
 :root{
   --bg:#0d1117; --card:#161b22; --line:#30363d;
   --red:#f85149; --blue:#58a6ff; --green:#3fb950;
-  --txt:#e6edf3; --dim:#8b949e;
+  --txt:#e6edf3; --dim:#8b949e; --accent:#1f6feb;
 }
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{background:var(--bg);color:var(--txt);font-family:-apple-system,"PingFang SC",sans-serif;
-     max-width:480px;margin:0 auto;min-height:100vh;padding-bottom:env(safe-area-inset-bottom)}
-header{padding:16px 16px 8px;display:flex;justify-content:space-between;align-items:center}
+     max-width:480px;margin:0 auto;min-height:100vh;
+     padding-bottom:calc(64px + env(safe-area-inset-bottom))}
+header{padding:14px 16px 6px;display:flex;justify-content:space-between;align-items:center}
 h1{font-size:18px}
-.month-nav{display:flex;align-items:center;gap:14px}
+.today-btn{background:var(--card);border:1px solid var(--line);color:var(--blue);
+  padding:6px 14px;border-radius:16px;font-size:13px}
+.month-nav{display:flex;align-items:center;gap:12px;padding:2px 16px 8px}
 .month-nav button{background:var(--card);border:1px solid var(--line);color:var(--txt);
-  width:32px;height:32px;border-radius:8px;font-size:16px}
-#monthTitle{font-size:15px;min-width:100px;text-align:center}
-.weekdays{display:grid;grid-template-columns:repeat(7,1fr);padding:8px 16px;color:var(--dim);font-size:12px;text-align:center}
-#grid{display:grid;grid-template-columns:repeat(7,1fr);padding:0 16px;gap:2px}
+  width:30px;height:30px;border-radius:8px;font-size:15px}
+#monthTitle{font-size:15px;min-width:110px;text-align:center;font-weight:600}
+#banner{margin:0 16px 10px;background:linear-gradient(135deg,#1f2937,#0d1117);
+  border:1px solid var(--line);border-radius:12px;padding:12px 14px;font-size:13px}
+#banner .tag{color:var(--red);font-size:11px}
+#banner b{color:var(--blue)}
+.weekdays{display:grid;grid-template-columns:repeat(7,1fr);padding:6px 16px;color:var(--dim);font-size:12px;text-align:center}
+#grid{display:grid;grid-template-columns:repeat(7,1fr);padding:0 14px;gap:2px}
 .day{aspect-ratio:1;display:flex;flex-direction:column;align-items:center;justify-content:center;
   border-radius:10px;font-size:14px;position:relative;cursor:pointer}
 .day.empty{visibility:hidden}
 .day.today{border:1px solid var(--green)}
 .day.selected{background:var(--card);border:1px solid var(--blue)}
+.day.other{color:var(--dim)}
 .dot-row{display:flex;gap:2px;height:4px;margin-top:2px}
 .dot{width:4px;height:4px;border-radius:50%}
 .dot.fin{background:var(--red)}
 .dot.task{background:var(--blue)}
 .dot.both{background:var(--green)}
-#eventPanel{background:var(--card);border-top:1px solid var(--line);padding:16px;min-height:180px}
+#eventPanel{background:var(--card);border-top:1px solid var(--line);padding:14px 16px;min-height:150px;margin-top:10px}
 #eventPanel h2{font-size:14px;color:var(--dim);margin-bottom:10px}
 .event{margin-bottom:12px;padding-left:10px;border-left:3px solid var(--red)}
 .event.task{border-left-color:var(--blue)}
 .event .t{font-size:15px}
 .event .n{font-size:12px;color:var(--dim);margin-top:2px}
-.legend{display:flex;gap:12px;font-size:11px;color:var(--dim);padding:4px 16px 0}
-.legend span{display:flex;align-items:center;gap:4px}
+#listView{padding:4px 16px}
+.list-head{font-size:12px;color:var(--dim);padding:10px 0 6px}
+.list-row{display:flex;align-items:center;gap:10px;background:var(--card);
+  border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:6px}
+.list-row .ic{font-size:18px}
+.list-row .mid{flex:1}
+.list-row .tt{font-size:14px}
+.list-row .dd{font-size:11px;color:var(--dim)}
+.list-row .days{font-size:12px;color:var(--blue);white-space:nowrap}
+.list-row .days.hot{color:var(--red)}
+.tabs{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;
+  display:flex;background:rgba(13,17,23,.92);backdrop-filter:blur(10px);
+  border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+.tabs button{flex:1;background:none;border:none;color:var(--dim);font-size:14px;
+  padding:14px 0;font-family:inherit}
+.tabs button.on{color:var(--txt);font-weight:600}
+.tabs button.on::after{content:"";display:block;width:24px;height:3px;background:var(--blue);
+  border-radius:2px;margin:6px auto 0}
 </style>
 </head>
 <body>
 <header>
   <h1>📅 我的日历</h1>
-  <div class="month-nav">
-    <button onclick="ch(-1)">‹</button>
-    <div id="monthTitle"></div>
-    <button onclick="ch(1)">›</button>
-  </div>
+  <button class="today-btn" onclick="goToday()">今天</button>
 </header>
-<div class="legend">
-  <span><i class="dot fin" style="display:inline-block"></i>财经事件</span>
-  <span><i class="dot task" style="display:inline-block"></i>我的待办</span>
-  <span><i class="dot both" style="display:inline-block"></i>两个都有</span>
+<div class="month-nav">
+  <button onclick="ch(-1)">‹</button>
+  <div id="monthTitle"></div>
+  <button onclick="ch(1)">›</button>
 </div>
-<div class="weekdays"><span>日</span><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span></div>
-<div id="grid"></div>
-<div id="eventPanel"><h2>点一个日期看当天</h2></div>
+<div id="banner"></div>
+<div id="monthView">
+  <div class="weekdays"><span>日</span><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span></div>
+  <div id="grid"></div>
+  <div id="eventPanel"><h2>点一个日期看当天</h2></div>
+</div>
+<div id="listView" style="display:none"></div>
+<nav class="tabs">
+  <button id="tabMonth" class="on" onclick="tab(0)">📅 月历</button>
+  <button id="tabList" onclick="tab(1)">📋 事件</button>
+</nav>
 
 <script>
-// ================= 数据（智哥维护） =================
 const FIN = [["2027-01-08", "21:30", "12月非农+失业率", "FOMC 前的重要就业数据"], ["2027-01-12", "21:30", "12月 CPI", "FOMC 前唯一通胀数据，环比是胜负手"], ["2027-01-28", "03:00", "1月 FOMC 决议+点阵图", "暂停还是继续加息，黄金的方向开关"], ["2027-01-29", "21:30", "12月 PCE", "美联储最爱的指标（会议开完才出）"], ["2027-02-05", "21:30", "1月非农+失业率", ""], ["2027-02-10", "21:30", "1月 CPI", ""], ["2027-02-26", "21:30", "1月 PCE", ""], ["2027-03-05", "21:30", "2月非农+失业率", ""], ["2027-03-10", "21:30", "2月 CPI", ""], ["2027-03-18", "03:00", "3月 FOMC 决议+点阵图", ""], ["2027-03-26", "21:30", "2月 PCE", ""], ["2027-04-02", "21:30", "3月非农+失业率", ""], ["2027-04-13", "21:30", "3月 CPI", ""], ["2027-04-29", "03:00", "4月 FOMC 决议", ""], ["2027-04-30", "21:30", "3月 PCE", ""], ["2027-05-07", "21:30", "4月非农+失业率", ""], ["2027-05-11", "21:30", "4月 CPI", ""], ["2027-05-28", "21:30", "4月 PCE", ""], ["2027-06-04", "21:30", "5月非农+失业率", ""], ["2027-06-10", "21:30", "5月 CPI", ""], ["2027-06-17", "03:00", "6月 FOMC 决议+点阵图", ""], ["2027-06-25", "21:30", "5月 PCE", ""], ["2027-07-02", "21:30", "6月非农+失业率", ""], ["2027-07-13", "21:30", "6月 CPI", ""], ["2027-07-29", "03:00", "7月 FOMC 决议", ""], ["2027-07-30", "21:30", "6月 PCE", ""], ["2027-08-06", "21:30", "7月非农+失业率", ""], ["2027-08-10", "21:30", "7月 CPI", ""], ["2027-08-27", "21:30", "7月 PCE", ""], ["2027-09-03", "21:30", "8月非农+失业率", ""], ["2027-09-14", "21:30", "8月 CPI", ""], ["2027-09-23", "03:00", "9月 FOMC 决议+点阵图", ""], ["2027-09-30", "21:30", "8月 PCE", ""], ["2027-10-01", "21:30", "9月非农+失业率", ""], ["2027-10-13", "21:30", "9月 CPI", ""], ["2027-10-28", "03:00", "10月 FOMC 决议", ""], ["2027-10-29", "21:30", "9月 PCE", ""], ["2027-11-05", "21:30", "10月非农+失业率", ""], ["2027-11-10", "21:30", "10月 CPI", ""], ["2027-11-26", "21:30", "10月 PCE", ""], ["2027-12-03", "21:30", "11月非农+失业率", ""], ["2027-12-10", "21:30", "11月 CPI", ""], ["2027-12-16", "03:00", "12月 FOMC 决议+点阵图", ""], ["2027-12-23", "21:30", "11月 PCE", ""]];
 const TASKS = [["2027-01-10", "", "offer 警戒线", "还没到就催中介"], ["2027-01-20", "", "CoE 最晚到手日", "影响递签时间"], ["2027-01-31", "", "签证递交最晚日", "3 月语言班倒推"], ["2027-03-01", "", "语言班开学（悉尼）", "提前一周到，倒时差"], ["2027-08-01", "", "悉尼大学本科开学", "Bachelor of Advanced Computing"], ["2027-02-20", "", "债务还款", "按计划每月还"]];
-const DAILY = "数学 2 道题（15 分钟）";/ ================= 逻辑 =================
-let cur = new Date();
-let sel = null;
+const DAILY = "数学 2 道题（15 分钟）";
+function icon(t){if(t.includes("FOMC"))return"🏛";if(t.includes("CPI"))return"📊";
+  if(t.includes("PCE"))return"💵";if(t.includes("非农"))return"👷";return"📌"}
+let cur=new Date(), sel=null, view=0;
 function pad(n){return n<10?"0"+n:n}
 function key(d){return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())}
 function finOn(d){return FIN.filter(e=>e[0]===key(d))}
 function taskOn(d){return TASKS.filter(e=>e[0]===key(d))}
+function daysTo(d){return Math.round((d-new Date())/(86400000))}
+function renderBanner(){
+  const t=new Date(); t.setHours(0,0,0,0);
+  const soon=[...FIN,...TASKS].filter(e=>{const d=new Date(e[0]+"T00:00:00");return d>=t})
+    .sort((a,b)=>a[0].localeCompare(b[0]));
+  const b=document.getElementById("banner");
+  if(!soon.length){b.innerHTML="暂无未来事件";return}
+  const e=soon[0]; const d=new Date(e[0]+"T00:00:00");
+  const n=daysTo(d);
+  let s;
+  if(n===0) s=`<span class="tag">今天</span> ${icon(e[2])} <b>${e[2]}</b>${e[1]?" "+e[1]:""}`;
+  else if(n===1) s=`<span class="tag">明天</span> ${icon(e[2])} <b>${e[2]}</b>${e[1]?" "+e[1]:""}`;
+  else s=`<span class="tag">下一个 · ${n} 天后</span> ${icon(e[2])} <b>${e[2]}</b>（${e[0].slice(5)}${e[1]?" "+e[1]:""}）`;
+  b.innerHTML=s;
+}
 function render(){
-  document.getElementById("monthTitle").textContent = cur.getFullYear()+" 年 "+(cur.getMonth()+1)+" 月";
+  document.getElementById("monthTitle").textContent=cur.getFullYear()+" 年 "+(cur.getMonth()+1)+" 月";
   const y=cur.getFullYear(), m=cur.getMonth();
-  const first=new Date(y,m,1);
-  const daysIn=new Date(y,m+1,0).getDate();
-  const start=first.getDay();
+  const first=new Date(y,m,1), daysIn=new Date(y,m+1,0).getDate(), start=first.getDay();
   const cells=[];
-  for(let i=0;i<start;i++) cells.push(null);
-  for(let d=1;d<=daysIn;d++) cells.push(new Date(y,m,d));
+  for(let i=0;i<start;i++)cells.push(null);
+  for(let d=1;d<=daysIn;d++)cells.push(new Date(y,m,d));
   const g=document.getElementById("grid"); g.innerHTML="";
   const today=new Date();
   cells.forEach(dt=>{
     const el=document.createElement("div");
     if(!dt){el.className="day empty";g.appendChild(el);return}
     el.className="day";
-    if(key(dt)===key(today)) el.classList.add("today");
-    if(sel && key(dt)===key(sel)) el.classList.add("selected");
+    if(key(dt)===key(today))el.classList.add("today");
+    if(sel&&key(dt)===key(sel))el.classList.add("selected");
     el.textContent=dt.getDate();
-    const f=finOn(dt).length, t=taskOn(dt).length;
-    if(f||t){
-      const dr=document.createElement("div"); dr.className="dot-row";
-      const dot=document.createElement("i");
-      dot.className="dot "+(f&&t?"both":f?"fin":"task");
-      dr.appendChild(dot); el.appendChild(dr);
-    }
+    const f=finOn(dt).length,t=taskOn(dt).length;
+    if(f||t){const dr=document.createElement("div");dr.className="dot-row";
+      const dot=document.createElement("i");dot.className="dot "+(f&&t?"both":f?"fin":"task");
+      dr.appendChild(dot);el.appendChild(dr)}
     el.onclick=()=>{sel=dt;render();showDay(dt)};
     g.appendChild(el);
   });
-  if(sel) showDay(sel);
+  if(sel)showDay(sel);
+  renderBanner(); renderList();
 }
 function showDay(dt){
-  const f=finOn(dt), t=taskOn(dt);
+  const f=finOn(dt),t=taskOn(dt);
   const p=document.getElementById("eventPanel");
-  let html="<h2>"+dt.getFullYear()+" 年 "+(dt.getMonth()+1)+" 月 "+dt.getDate()+" 日";
-  if(key(dt)===key(new Date())) html+="（今天）";
-  html+="</h2>";
-  if(!f.length&&!t.length){html+="<div style='color:var(--dim)'>这一天没有记录</div>";}
-  f.forEach(e=>{html+=`<div class="event"><div class="t">${e[2]} <span style="color:var(--dim);font-size:12px">${e[1]}</span></div>${e[3]?`<div class="n">${e[3]}</div>`:""}</div>`});
-  t.forEach(e=>{html+=`<div class="event task"><div class="t">${e[2]}</div>${e[3]?`<div class="n">${e[3]}</div>`:""}</div>`});
-  p.innerHTML=html;
+  let h="<h2>"+dt.getFullYear()+" 年 "+(dt.getMonth()+1)+" 月 "+dt.getDate()+" 日";
+  if(key(dt)===key(new Date()))h+="（今天）";h+="</h2>";
+  if(!f.length&&!t.length){h+="<div style='color:var(--dim)'>这一天没有记录</div>";}
+  f.forEach(e=>{h+=`<div class="event"><div class="t">${icon(e[2])} ${e[2]} <span style="color:var(--dim);font-size:12px">${e[1]}</span></div>${e[3]?`<div class="n">${e[3]}</div>`:""}</div>`});
+  t.forEach(e=>{h+=`<div class="event task"><div class="t">✅ ${e[2]}</div>${e[3]?`<div class="n">${e[3]}</div>`:""}</div>`});
+  p.innerHTML=h;
 }
-function ch(n){cur=new Date(cur.getFullYear(),cur.getMonth()+n,1);sel=null;document.getElementById("eventPanel").innerHTML="<h2>点一个日期看当天</h2>";render()}
+function renderList(){
+  const v=document.getElementById("listView");
+  const t=new Date();t.setHours(0,0,0,0);
+  const all=[...FIN.map(e=>[...e,"fin"]),...TASKS.map(e=>[...e,"task"])]
+    .filter(e=>new Date(e[0]+"T00:00:00")>=t)
+    .sort((a,b)=>a[0].localeCompare(b[0]));
+  let h=`<div class="list-head">📌 每天：${DAILY}</div>`;
+  h+=`<div class="list-head">接下来 ${all.length} 个事件</div>`;
+  all.forEach(e=>{
+    const d=new Date(e[0]+"T00:00:00"); const n=daysTo(d);
+    const tag=n===0?"今天":n===1?"明天":n+" 天后";
+    const hot=n<=3;
+    h+=`<div class="list-row"><span class="ic">${e[4]==="fin"?icon(e[2]):"✅"}</span>
+      <span class="mid"><div class="tt">${e[2]}</div><div class="dd">${e[0].slice(5)}${e[1]?" "+e[1]:""}</div></span>
+      <span class="days ${hot?"hot":""}">${tag}</span></div>`;
+  });
+  v.innerHTML=h;
+}
+function tab(n){
+  view=n;
+  document.getElementById("monthView").style.display=n===0?"block":"none";
+  document.getElementById("listView").style.display=n===1?"block":"none";
+  document.getElementById("tabMonth").className=n===0?"on":"";
+  document.getElementById("tabList").className=n===1?"on":"";
+  window.scrollTo(0,0);
+}
+function ch(n){cur=new Date(cur.getFullYear(),cur.getMonth()+n,1);sel=null;
+  document.getElementById("eventPanel").innerHTML="<h2>点一个日期看当天</h2>";render()}
+function goToday(){cur=new Date();sel=new Date();render();tab(0)}
 render();
 </script>
 </body>
