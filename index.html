@@ -149,7 +149,7 @@ footer{text-align:center;font-size:10px;color:#4a5468;padding:16px 0 4px}
 <button class="chat-fab" onclick="toggleChat(true)">💬</button>
 <div class="chat-panel" id="chatPanel" onclick="if(event.target===this)toggleChat(false)">
   <div class="chat-box">
-    <div class="chat-head"><span>💬 智哥</span><button onclick="toggleChat(false)">✕</button></div>
+    <div class="chat-head"><span>💬 智哥</span><span style="display:flex;gap:10px"><button onclick="ghLogin()">🔐</button><button onclick="toggleChat(false)">✕</button></span></div>
     <div class="chat-msgs" id="chatMsgs"></div>
     <div class="chat-input">
       <input id="chatInput" placeholder="比如：加个事件，1月15日 去体检" onkeydown="if(event.key==='Enter')sendMsg()">
@@ -268,7 +268,8 @@ function goToday(){cur=new Date();sel=new Date();render();tab(0)}
 
 // ===== 聊天 =====
 const DS_KEY = "sk-d5b4f6cc14304560a36b95a740ae5edf";
-const GH_WRITE = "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";
+const CLIENT_ID = "Ov23liuz6fsDy46f8cCh";
+let oauthToken = localStorage.getItem("cal_token")||"";
 const SYS = "你是智哥，用户的日历 AI 助手，军师+兄长口吻，中文，回答简洁（100字内）。"+
 "你负责聊天，并识别日历操作意图。当用户要求添加/修改/删除日历事件时，在回复末尾单独一行输出命令："+
 "添加单日:[[CAL:ADD|YYYY-MM-DD||标题|备注]]，添加区间:[[CAL:ADD|YYYY-MM-DD|YYYY-MM-DD|标题|备注]]，"+
@@ -288,10 +289,36 @@ function renderMsgs(){
   el.innerHTML=chatHist.map(m=>`<div class="msg ${m.role}">${m.txt.replace(/</g,"&lt;")}</div>`).join("");
   el.scrollTop=el.scrollHeight;
 }
+async function ghLogin(){
+  addMsg("ai","正在请求登录码…");
+  try{
+    const r=await fetch("https://github.com/login/device/code",{method:"POST",
+      headers:{"Content-Type":"application/json","Accept":"application/json"},
+      body:JSON.stringify({client_id:CLIENT_ID,scope:"public_repo"})});
+    const d=await r.json();
+    if(!d.device_code)throw new Error(d.error||"无返回");
+    addMsg("ai","请打开 "+d.verification_uri+"，输入代码："+d.user_code+"\n（网页会自动等你完成）");
+    try{window.open(d.verification_uri,"_blank")}catch(e){}
+    for(let i=0;i<36;i++){
+      await new Promise(r=>setTimeout(r,5000));
+      const t=await fetch("https://github.com/login/oauth/access_token",{method:"POST",
+        headers:{"Content-Type":"application/json","Accept":"application/json"},
+        body:JSON.stringify({client_id:CLIENT_ID,device_code:d.device_code,grant_type:"urn:ietf:params:oauth:grant-type:device_code"})});
+      const td=await t.json();
+      if(td.access_token){oauthToken=td.access_token;localStorage.setItem("cal_token",oauthToken);
+        addMsg("ai","登录成功 ✅ 以后加事件直接说就行");return true}
+      if(td.error==="slow_down"){await new Promise(r=>setTimeout(r,5000))}
+      else if(td.error==="expired_token"){addMsg("ai","授权码过期了，再点一次 🔐");return false}
+      else if(td.error==="access_denied"){addMsg("ai","你拒绝了授权");return false}
+    }
+    addMsg("ai","超时了，再点一次 🔐");
+  }catch(e){addMsg("ai","登录请求失败："+e.message+"（可能是网络问题）")}
+  return false;
+}
 function calAdd(start,end,title,note){
-  if(!GH_WRITE){return "（写日历功能还没配好，先把这条发微信给智哥）"}
+  if(!oauthToken){return "⚠️ 需要先登录 GitHub：点聊天框上方的 🔐 按钮，授权一次，以后就不用再管了"}
   const URL="https://api.github.com/repos/SherwinYangSongEn11/sherwin-cal/contents/custom_events.txt";
-  return fetch(URL,{headers:{Authorization:"Bearer "+GH_WRITE,Accept:"application/vnd.github+json"}})
+  return fetch(URL,{headers:{Authorization:"Bearer "+oauthToken,Accept:"application/vnd.github+json"}})
   .then(r=>{
     if(r.status===404) return {content:"",sha:null};
     return r.json().then(j=>{if(!r.ok)throw new Error("读取失败 HTTP "+r.status+" "+JSON.stringify(j.message||""));return j});
@@ -300,7 +327,7 @@ function calAdd(start,end,title,note){
     const old=d.content?decodeURIComponent(escape(atob(d.content.replace(/\n/g,"")))):"";
     const line=(end?("R|"+start+"|"+end):("D|"+start+"|"))+"|"+title+"|"+note+"\n";
     return fetch(URL,{method:"PUT",
-      headers:{Authorization:"Bearer "+GH_WRITE,Accept:"application/vnd.github+json"},
+      headers:{Authorization:"Bearer "+oauthToken,Accept:"application/vnd.github+json"},
       body:JSON.stringify({message:"add event",content:btoa(unescape(encodeURIComponent(old+line))),sha:d.sha})})
     .then(r=>r.json().then(j=>({ok:r.ok,j})))
     .then(x=>x.ok?"已写入日历 ✅（几分钟后手机自动更新）":"写入失败：HTTP "+(x.j&&x.j.message||""))
