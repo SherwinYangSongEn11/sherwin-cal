@@ -320,6 +320,11 @@ async function sendMsg(){
       const parts=m[1]==="ADD"?m[2].split("|"):[];
       if(m[1]==="ADD"&&parts.length>=3){
         const r2=await calAdd(parts[0],parts[1],parts[2],parts[3]||"");
+        if(r2.indexOf("已写入")===0){
+          if(parts[1]){RANGES.push([parts[0],parts[1],parts[2],parts[3]||""])}
+          else{TASKS.push([parts[0],"",parts[2],parts[3]||""])}
+          render();
+        }
         rep=rep.replace(m[0],"")+"\n\n"+r2;
       } else if(m[1]==="DEL"){rep=rep.replace(m[0],"")+"\n\n（删除功能稍后上线，先发微信给智哥）"}
     }
