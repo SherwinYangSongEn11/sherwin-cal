@@ -290,18 +290,22 @@ function renderMsgs(){
 }
 function calAdd(start,end,title,note){
   if(!GH_WRITE){return "（写日历功能还没配好，先把这条发微信给智哥）"}
-  return fetch("https://api.github.com/repos/SherwinYangSongEn11/sherwin-cal/contents/custom_events.txt",{
-    headers:{Authorization:"Bearer "+GH_WRITE,Accept:"application/vnd.github+json"}})
-  .then(r=>r.status===404?{content:null,sha:null}:r.json())
+  const URL="https://api.github.com/repos/SherwinYangSongEn11/sherwin-cal/contents/custom_events.txt";
+  return fetch(URL,{headers:{Authorization:"Bearer "+GH_WRITE,Accept:"application/vnd.github+json"}})
+  .then(r=>{
+    if(r.status===404) return {content:"",sha:null};
+    return r.json().then(j=>{if(!r.ok)throw new Error("读取失败 HTTP "+r.status+" "+JSON.stringify(j.message||""));return j});
+  })
   .then(d=>{
     const old=d.content?decodeURIComponent(escape(atob(d.content.replace(/\n/g,"")))):"";
     const line=(end?("R|"+start+"|"+end):("D|"+start+"|"))+"|"+title+"|"+note+"\n";
-    return fetch("https://api.github.com/repos/SherwinYangSongEn11/sherwin-cal/contents/custom_events.txt",{
-      method:"PUT",headers:{Authorization:"Bearer "+GH_WRITE,Accept:"application/vnd.github+json"},
+    return fetch(URL,{method:"PUT",
+      headers:{Authorization:"Bearer "+GH_WRITE,Accept:"application/vnd.github+json"},
       body:JSON.stringify({message:"add event",content:btoa(unescape(encodeURIComponent(old+line))),sha:d.sha})})
+    .then(r=>r.json().then(j=>({ok:r.ok,j})))
+    .then(x=>x.ok?"已写入日历 ✅（几分钟后手机自动更新）":"写入失败：HTTP "+(x.j&&x.j.message||""))
   })
-  .then(r=>r.ok?"已写入日历 ✅（几分钟后手机自动更新）":"写入失败，发微信给智哥")
-  .catch(()=>"写入失败，发微信给智哥");
+  .catch(e=>"写入失败："+e.message);
 }
 async function sendMsg(){
   const inp=document.getElementById("chatInput"); const q=inp.value.trim();
