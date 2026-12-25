@@ -44,6 +44,8 @@ h1{font-size:18px}
 .dot.fin{background:var(--red)}
 .dot.task{background:var(--blue)}
 .dot.both{background:var(--green)}
+.dot.rng{background:var(--green)}
+.day.inRange{background:rgba(63,185,80,.08)}
 #eventPanel{background:var(--card);border-top:1px solid var(--line);padding:14px 16px;min-height:150px;margin-top:10px}
 #eventPanel h2{font-size:14px;color:var(--dim);margin-bottom:10px}
 .event{margin-bottom:12px;padding-left:10px;border-left:3px solid var(--red)}
@@ -95,6 +97,7 @@ h1{font-size:18px}
 <script>
 const FIN = [["2027-01-08", "21:30", "12月非农+失业率", "FOMC 前的重要就业数据"], ["2027-01-12", "21:30", "12月 CPI", "FOMC 前唯一通胀数据，环比是胜负手"], ["2027-01-28", "03:00", "1月 FOMC 决议+点阵图", "暂停还是继续加息，黄金的方向开关"], ["2027-01-29", "21:30", "12月 PCE", "美联储最爱的指标（会议开完才出）"], ["2027-02-05", "21:30", "1月非农+失业率", ""], ["2027-02-10", "21:30", "1月 CPI", ""], ["2027-02-26", "21:30", "1月 PCE", ""], ["2027-03-05", "21:30", "2月非农+失业率", ""], ["2027-03-10", "21:30", "2月 CPI", ""], ["2027-03-18", "03:00", "3月 FOMC 决议+点阵图", ""], ["2027-03-26", "21:30", "2月 PCE", ""], ["2027-04-02", "21:30", "3月非农+失业率", ""], ["2027-04-13", "21:30", "3月 CPI", ""], ["2027-04-29", "03:00", "4月 FOMC 决议", ""], ["2027-04-30", "21:30", "3月 PCE", ""], ["2027-05-07", "21:30", "4月非农+失业率", ""], ["2027-05-11", "21:30", "4月 CPI", ""], ["2027-05-28", "21:30", "4月 PCE", ""], ["2027-06-04", "21:30", "5月非农+失业率", ""], ["2027-06-10", "21:30", "5月 CPI", ""], ["2027-06-17", "03:00", "6月 FOMC 决议+点阵图", ""], ["2027-06-25", "21:30", "5月 PCE", ""], ["2027-07-02", "21:30", "6月非农+失业率", ""], ["2027-07-13", "21:30", "6月 CPI", ""], ["2027-07-29", "03:00", "7月 FOMC 决议", ""], ["2027-07-30", "21:30", "6月 PCE", ""], ["2027-08-06", "21:30", "7月非农+失业率", ""], ["2027-08-10", "21:30", "7月 CPI", ""], ["2027-08-27", "21:30", "7月 PCE", ""], ["2027-09-03", "21:30", "8月非农+失业率", ""], ["2027-09-14", "21:30", "8月 CPI", ""], ["2027-09-23", "03:00", "9月 FOMC 决议+点阵图", ""], ["2027-09-30", "21:30", "8月 PCE", ""], ["2027-10-01", "21:30", "9月非农+失业率", ""], ["2027-10-13", "21:30", "9月 CPI", ""], ["2027-10-28", "03:00", "10月 FOMC 决议", ""], ["2027-10-29", "21:30", "9月 PCE", ""], ["2027-11-05", "21:30", "10月非农+失业率", ""], ["2027-11-10", "21:30", "10月 CPI", ""], ["2027-11-26", "21:30", "10月 PCE", ""], ["2027-12-03", "21:30", "11月非农+失业率", ""], ["2027-12-10", "21:30", "11月 CPI", ""], ["2027-12-16", "03:00", "12月 FOMC 决议+点阵图", ""], ["2027-12-23", "21:30", "11月 PCE", ""]];
 const TASKS = [["2027-01-10", "", "offer 警戒线", "还没到就催中介"], ["2027-01-20", "", "CoE 最晚到手日", "影响递签时间"], ["2027-01-31", "", "签证递交最晚日", "3 月语言班倒推"], ["2027-03-01", "", "语言班开学（悉尼）", "提前一周到，倒时差"], ["2027-08-01", "", "悉尼大学本科开学", "Bachelor of Advanced Computing"], ["2027-02-20", "", "债务还款", "按计划每月还"]];
+const RANGES = [["2027-03-01", "2027-07-31", "语言班（悉尼）", "提前一周到，倒时差"], ["2027-08-01", "2031-12-31", "悉尼大学本科", "Bachelor of Advanced Computing"]];
 const DAILY = "数学 2 道题（15 分钟）";
 function icon(t){if(t.includes("FOMC"))return"🏛";if(t.includes("CPI"))return"📊";
   if(t.includes("PCE"))return"💵";if(t.includes("非农"))return"👷";return"📌"}
@@ -104,6 +107,7 @@ function key(d){return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate
 function finOn(d){return FIN.filter(e=>e[0]===key(d))}
 function taskOn(d){return TASKS.filter(e=>e[0]===key(d))}
 function daysTo(d){return Math.round((d-new Date())/(86400000))}
+function rangesOn(d){return RANGES.filter(r=>key(d)>=r[0]&&key(d)<=r[1])}
 function renderBanner(){
   const t=new Date(); t.setHours(0,0,0,0);
   const soon=[...FIN,...TASKS].filter(e=>{const d=new Date(e[0]+"T00:00:00");return d>=t})
@@ -135,10 +139,14 @@ function render(){
     if(sel&&key(dt)===key(sel))el.classList.add("selected");
     el.textContent=dt.getDate();
     const f=finOn(dt).length,t=taskOn(dt).length;
-    if(f||t){el.classList.add("hasEvent");el.style.fontWeight="700";
+    const rg=rangesOn(dt).length;
+    if(rg)el.classList.add("inRange");
+    if(f||t||rg){el.classList.add("hasEvent");el.style.fontWeight="700";
       const dr=document.createElement("div");dr.className="dot-row";
-      const dot=document.createElement("i");dot.className="dot "+(f&&t?"both":f?"fin":"task");
-      dr.appendChild(dot);el.appendChild(dr)}
+      if(f){const d1=document.createElement("i");d1.className="dot fin";dr.appendChild(d1)}
+      if(t){const d2=document.createElement("i");d2.className="dot task";dr.appendChild(d2)}
+      if(rg){const d3=document.createElement("i");d3.className="dot rng";dr.appendChild(d3)}
+      el.appendChild(dr)}
     el.onclick=()=>{sel=dt;render();showDay(dt)};
     g.appendChild(el);
   });
@@ -153,6 +161,7 @@ function showDay(dt){
   if(!f.length&&!t.length){h+="<div style='color:var(--dim)'>这一天没有记录</div>";}
   f.forEach(e=>{h+=`<div class="event"><div class="t">${icon(e[2])} ${e[2]} <span style="color:var(--dim);font-size:12px">${e[1]}</span></div>${e[3]?`<div class="n">${e[3]}</div>`:""}</div>`});
   t.forEach(e=>{h+=`<div class="event task"><div class="t">✅ ${e[2]}</div>${e[3]?`<div class="n">${e[3]}</div>`:""}</div>`});
+  rangesOn(dt).forEach(e=>{h+=`<div class="event task" style="border-left-color:var(--green)"><div class="t">🟢 ${e[2]}</div><div class="n">${e[0].slice(5)} → ${e[1].slice(5)}${e[3]?" · "+e[3]:""}</div></div>`});
   p.innerHTML=h;
 }
 function renderList(){
@@ -162,6 +171,10 @@ function renderList(){
     .filter(e=>new Date(e[0]+"T00:00:00")>=t)
     .sort((a,b)=>a[0].localeCompare(b[0]));
   let h=`<div class="list-head">📌 每天：${DAILY}</div>`;
+  const ranges=RANGES.filter(r=>r[1]>=key(t)).sort((a,b)=>a[0].localeCompare(b[0]));
+  if(ranges.length){h+=`<div class="list-head">📆 持续中的事</div>`;
+    ranges.slice(0,4).forEach(r=>{h+=`<div class="list-row"><span class="ic">🟢</span>
+      <span class="mid"><div class="tt">${r[2]}</div><div class="dd">${r[0].slice(5)} → ${r[1].slice(5)}</div></span></div>`})}
   h+=`<div class="list-head">接下来 ${all.length} 个事件</div>`;
   all.forEach(e=>{
     const d=new Date(e[0]+"T00:00:00"); const n=daysTo(d);
