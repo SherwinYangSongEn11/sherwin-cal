@@ -37,9 +37,10 @@ h1{font-size:18px}
 .day.empty{visibility:hidden}
 .day.today{border:1px solid var(--green)}
 .day.selected{background:var(--card);border:1px solid var(--blue)}
+.day.hasEvent{background:rgba(88,166,255,.07)}
 .day.other{color:var(--dim)}
-.dot-row{display:flex;gap:2px;height:4px;margin-top:2px}
-.dot{width:4px;height:4px;border-radius:50%}
+.dot-row{display:flex;gap:3px;height:9px;margin-top:3px}
+.dot{width:9px;height:9px;border-radius:50%;border:1px solid rgba(255,255,255,.25)}
 .dot.fin{background:var(--red)}
 .dot.task{background:var(--blue)}
 .dot.both{background:var(--green)}
@@ -134,7 +135,8 @@ function render(){
     if(sel&&key(dt)===key(sel))el.classList.add("selected");
     el.textContent=dt.getDate();
     const f=finOn(dt).length,t=taskOn(dt).length;
-    if(f||t){const dr=document.createElement("div");dr.className="dot-row";
+    if(f||t){el.classList.add("hasEvent");el.style.fontWeight="700";
+      const dr=document.createElement("div");dr.className="dot-row";
       const dot=document.createElement("i");dot.className="dot "+(f&&t?"both":f?"fin":"task");
       dr.appendChild(dot);el.appendChild(dr)}
     el.onclick=()=>{sel=dt;render();showDay(dt)};
