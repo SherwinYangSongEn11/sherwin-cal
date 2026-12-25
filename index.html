@@ -98,6 +98,29 @@ h1 .sub{display:block;font-size:11px;color:var(--dim);font-weight:400;margin-top
 .tabs button.on{color:var(--txt);font-weight:700}
 .tabs button.on::after{content:"";display:block;width:26px;height:3px;background:var(--blue);
   border-radius:2px;margin:6px auto 0}
+/* ===== 聊天 ===== */
+.chat-fab{position:fixed;right:18px;bottom:calc(88px + env(safe-area-inset-bottom));width:52px;height:52px;
+  border-radius:50%;background:var(--blue);border:none;font-size:22px;color:#fff;z-index:50;
+  box-shadow:0 6px 18px rgba(77,159,255,.45);display:flex;align-items:center;justify-content:center}
+.chat-fab:active{transform:scale(.92)}
+.chat-panel{position:fixed;inset:0;background:rgba(5,8,15,.65);z-index:60;display:none}
+.chat-panel.open{display:block}
+.chat-box{position:absolute;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;
+  height:72vh;background:var(--bg);border-radius:22px 22px 0 0;display:flex;flex-direction:column;
+  border:1px solid var(--line);border-bottom:none;overflow:hidden}
+.chat-head{display:flex;justify-content:space-between;align-items:center;padding:14px 18px;
+  border-bottom:1px solid var(--line);font-weight:700}
+.chat-head button{background:none;border:none;color:var(--dim);font-size:20px}
+.chat-msgs{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:10px}
+.msg{max-width:82%;padding:10px 13px;border-radius:14px;font-size:14px;line-height:1.55;white-space:pre-wrap;word-break:break-word}
+.msg.ai{background:var(--card2);border:1px solid var(--line);align-self:flex-start;border-bottom-left-radius:4px}
+.msg.me{background:var(--blue);color:#fff;align-self:flex-end;border-bottom-right-radius:4px}
+.chat-input{display:flex;gap:8px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));
+  border-top:1px solid var(--line)}
+.chat-input input{flex:1;background:var(--card2);border:1px solid var(--line);border-radius:20px;
+  padding:10px 16px;color:var(--txt);font-size:14px;outline:none}
+.chat-input button{background:var(--blue);border:none;color:#fff;border-radius:20px;
+  padding:0 18px;font-size:14px;font-weight:700}
 /* ===== 页脚 ===== */
 footer{text-align:center;font-size:10px;color:#4a5468;padding:16px 0 4px}
 </style>
@@ -123,6 +146,17 @@ footer{text-align:center;font-size:10px;color:#4a5468;padding:16px 0 4px}
   <div id="eventPanel"><h2>点一个日期看当天</h2></div>
 </div>
 <div id="listView" style="display:none"></div>
+<button class="chat-fab" onclick="toggleChat(true)">💬</button>
+<div class="chat-panel" id="chatPanel" onclick="if(event.target===this)toggleChat(false)">
+  <div class="chat-box">
+    <div class="chat-head"><span>💬 智哥</span><button onclick="toggleChat(false)">✕</button></div>
+    <div class="chat-msgs" id="chatMsgs"></div>
+    <div class="chat-input">
+      <input id="chatInput" placeholder="比如：加个事件，1月15日 去体检" onkeydown="if(event.key==='Enter')sendMsg()">
+      <button onclick="sendMsg()">发送</button>
+    </div>
+  </div>
+</div>
 <nav class="tabs">
   <button id="tabMonth" class="on" onclick="tab(0)">📅 月历</button>
   <button id="tabList" onclick="tab(1)">📋 事件</button>
@@ -231,6 +265,68 @@ function tab(n){
 function ch(n){cur=new Date(cur.getFullYear(),cur.getMonth()+n,1);sel=null;
   document.getElementById("eventPanel").innerHTML="<h2>点一个日期看当天</h2>";render()}
 function goToday(){cur=new Date();sel=new Date();render();tab(0)}
+
+// ===== 聊天 =====
+const DS_KEY = "sk-d5b4f6cc14304560a36b95a740ae5edf";
+const GH_WRITE = "";
+const SYS = "你是智哥，用户的日历 AI 助手，军师+兄长口吻，中文，回答简洁（100字内）。"+
+"你负责聊天，并识别日历操作意图。当用户要求添加/修改/删除日历事件时，在回复末尾单独一行输出命令："+
+"添加单日:[[CAL:ADD|YYYY-MM-DD||标题|备注]]，添加区间:[[CAL:ADD|YYYY-MM-DD|YYYY-MM-DD|标题|备注]]，"+
+"删除:[[CAL:DEL|标题关键词]]。其他情况正常聊天，不要输出命令。";
+let chatHist = JSON.parse(localStorage.getItem("chatHist")||"[]");
+function toggleChat(open){
+  document.getElementById("chatPanel").className="chat-panel"+(open?" open":"");
+  if(open){renderMsgs();setTimeout(()=>document.getElementById("chatInput").focus(),100)}
+}
+function addMsg(role,txt){
+  chatHist.push({role,txt}); if(chatHist.length>60)chatHist=chatHist.slice(-60);
+  localStorage.setItem("chatHist",JSON.stringify(chatHist));
+  renderMsgs();
+}
+function renderMsgs(){
+  const el=document.getElementById("chatMsgs");
+  el.innerHTML=chatHist.map(m=>`<div class="msg ${m.role}">${m.txt.replace(/</g,"&lt;")}</div>`).join("");
+  el.scrollTop=el.scrollHeight;
+}
+function calAdd(start,end,title,note){
+  if(!GH_WRITE){return "（写日历功能还没配好，先把这条发微信给智哥）"}
+  return fetch("https://api.github.com/repos/SherwinYangSongEn11/sherwin-cal/contents/custom_events.txt",{
+    headers:{Authorization:"Bearer "+GH_WRITE,Accept:"application/vnd.github+json"}})
+  .then(r=>r.status===404?{content:null,sha:null}:r.json())
+  .then(d=>{
+    const old=d.content?decodeURIComponent(escape(atob(d.content.replace(/\n/g,"")))):"";
+    const line=(end?("R|"+start+"|"+end):("D|"+start+"|"))+"|"+title+"|"+note+"\n";
+    return fetch("https://api.github.com/repos/SherwinYangSongEn11/sherwin-cal/contents/custom_events.txt",{
+      method:"PUT",headers:{Authorization:"Bearer "+GH_WRITE,Accept:"application/vnd.github+json"},
+      body:JSON.stringify({message:"add event",content:btoa(unescape(encodeURIComponent(old+line))),sha:d.sha})})
+  })
+  .then(r=>r.ok?"已写入日历 ✅（几分钟后手机自动更新）":"写入失败，发微信给智哥")
+  .catch(()=>"写入失败，发微信给智哥");
+}
+async function sendMsg(){
+  const inp=document.getElementById("chatInput"); const q=inp.value.trim();
+  if(!q)return; inp.value="";
+  addMsg("me",q);
+  if(!DS_KEY){addMsg("ai","聊天密钥未配置，先回微信找智哥吧");return}
+  const body=[{role:"system",content:SYS},...chatHist.slice(-8).map(m=>({role:m.role==="me"?"user":"assistant",content:m.txt}))];
+  try{
+    const r=await fetch("https://api.deepseek.com/chat/completions",{
+      method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+DS_KEY},
+      body:JSON.stringify({model:"deepseek-chat",messages:body,max_tokens:400})});
+    const d=await r.json();
+    let rep=d.choices[0].message.content||"（没听清）";
+    const m=rep.match(/\[\[CAL:(ADD|DEL)\|([^\]]*)\]\]/);
+    if(m){
+      const parts=m[1]==="ADD"?m[2].split("|"):[];
+      if(m[1]==="ADD"&&parts.length>=3){
+        const r2=await calAdd(parts[0],parts[1],parts[2],parts[3]||"");
+        rep=rep.replace(m[0],"")+"\n\n"+r2;
+      } else if(m[1]==="DEL"){rep=rep.replace(m[0],"")+"\n\n（删除功能稍后上线，先发微信给智哥）"}
+    }
+    addMsg("ai",rep.trim());
+  }catch(e){addMsg("ai","网络出错了，稍后再试");}
+}
+
 render();
 </script>
 </body>
