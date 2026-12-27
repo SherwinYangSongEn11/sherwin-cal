@@ -267,7 +267,7 @@ function ch(n){cur=new Date(cur.getFullYear(),cur.getMonth()+n,1);sel=null;
 function goToday(){cur=new Date();sel=new Date();render();tab(0)}
 
 // ===== 聊天 =====
-const DS_KEY = "sk-d5b4f6cc14304560a36b95a740ae5edf";
+const DS_KEY = "";
 const CLIENT_ID = "Ov23liuz6fsDy46f8cCh";
 let oauthToken = localStorage.getItem("cal_token")||"";
 const SYS = "你是智哥，用户的日历 AI 助手，军师+兄长口吻，中文，回答简洁（100字内）。"+
@@ -338,7 +338,7 @@ async function sendMsg(){
   const inp=document.getElementById("chatInput"); const q=inp.value.trim();
   if(!q)return; inp.value="";
   addMsg("me",q);
-  if(!DS_KEY){addMsg("ai","聊天密钥未配置，先回微信找智哥吧");return}
+  if(!DS_KEY){addMsg("ai","网页聊天暂不可用（key 安全升级中），要加事件直接发微信给智哥：加个事件｜X月X日｜干什么");return}
   const body=[{role:"system",content:SYS},...chatHist.slice(-8).map(m=>({role:m.role==="me"?"user":"assistant",content:m.txt}))];
   try{
     const r=await fetch("https://api.deepseek.com/chat/completions",{
